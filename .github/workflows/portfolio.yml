@@ -1,0 +1,43 @@
+name: Portfolio checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check Python sources
+        run: |
+          python -m compileall -q projects
+          for dir in aquafarm llm-inference-server network-packet-analyzer; do
+            (cd projects/"$dir" && python -m unittest -v) || exit 1
+          done
+      - name: Check inference service in Docker
+        run: |
+          docker build -t portfolio-inference:check projects/llm-inference-server
+          docker run -d --name inference -p 127.0.0.1:8000:8000 \
+            -e INFERENCE_DEMO=1 -e INFERENCE_API_TOKEN=ci-test portfolio-inference:check
+          trap 'docker logs inference; docker rm -f inference' EXIT
+          curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+            -d '{"prompt":"test"}' http://127.0.0.1:8000/generate)" = "401"
+          curl -fsS -H 'Authorization: Bearer ci-test' -H 'Content-Type: application/json' \
+            -d '{"prompt":"test"}' http://127.0.0.1:8000/generate | grep -F 'Demo response: test'
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.1.1'
+      - name: Compile debug APK
+        working-directory: projects/shilpa-kala
+        run: gradle :app:assembleDebug
