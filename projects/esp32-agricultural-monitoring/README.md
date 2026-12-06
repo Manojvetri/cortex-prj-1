@@ -1,11 +1,7 @@
 # ESP32 Agricultural Monitoring
 
-A Wokwi simulation that reads temperature and humidity from a DHT22 and switches an irrigation relay and indicator LED when the temperature exceeds 30 °C.
+This Wokwi project builds on the original ESP32 sketch and wiring diagram. It reads temperature and humidity from a DHT22, drives the SSD1306 OLED, and turns on the simulated relay and LED above 30 °C. The responsive web dashboard displays the readings and offers automatic, on and off modes. Manual overrides expire after 60 seconds and a failed temperature reading leaves the relay off. This is a simulator project with no pump connected.
 
-## Run the simulation
-
-1. Create an ESP32 project in Wokwi and copy in `sketch.ino`, `diagram.json`, and `libraries.txt`.
-2. Start the simulation and open the serial monitor at 115200 baud.
-3. Raise the DHT22 temperature above 30 °C and watch for the relay and indicator to turn on. Set it to 30 °C or lower to turn them off.
-
-This source snapshot includes the ESP32 simulation and serial output. The separate OLED and mobile dashboard mentioned in the résumé require their own source files.
+1. Copy `sketch.ino`, `diagram.json`, and `libraries.txt` into an ESP32 project on Wokwi.
+2. Start the simulation. Change the DHT22 temperature and verify the OLED, serial output and relay indicator. Readings update every two seconds.
+3. To use the dashboard, configure the [Wokwi private gateway](https://docs.wokwi.com/guides/esp32-wifi#the-private-gateway), enable it for the project, and open `http://localhost:9080/`. Test manual mode by choosing Off while the temperature is above 30 °C, then choose Auto or wait for the override to expire. Keep the demonstration dashboard local to the simulator.

@@ -1,0 +1,2 @@
+airllm>=2,<3
+bitsandbytes

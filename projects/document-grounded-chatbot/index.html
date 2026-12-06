@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Chat</title>
+<style>
+body{font:1rem system-ui;margin:2rem auto;padding:0 1rem;max-width:44rem;background:#f5f8fb;color:#172737}
+h1,h2{line-height:1.18} section{background:white;padding:1.15rem;border:1px solid #ced8e2;border-radius:.65rem;margin:1rem 0}
+label{display:block;margin:.65rem 0} input,textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:.55rem;margin-top:.3rem}
+button{padding:.55rem .8rem;background:#214b6a;color:white;border:0;border-radius:.3rem;font:inherit}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit} button:disabled{opacity:.55}
+</style>
+<h1>Document Chat</h1>
+<section><h2>Index a document</h2>
+<form id="index"><label>Title<input name="title" required maxlength="120"></label>
+<label>Document text<textarea name="text" required rows="6" maxlength="50000"></textarea></label>
+<button>Index document</button></form><p id="status" aria-live="polite"></p></section>
+<section><h2>Ask a question</h2>
+<form id="ask"><label>Question<input name="question" required maxlength="600"></label>
+<button>Find sources</button></form><pre id="results" aria-live="polite"></pre></section>
+<script>
+function bind(formId, route, outputId, format) {
+  const form = document.getElementById(formId);
+  const output = document.getElementById(outputId);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    output.textContent = 'Working…';
+    try {
+      const response = await fetch(route, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(Object.fromEntries(new FormData(form)))
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Invalid request.');
+      output.textContent = format(data);
+    } catch (error) {
+      output.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+bind('index', '/documents', 'status', data => 'Indexed passages: ' + data.indexed_passages);
+bind('ask', '/ask', 'results', data => [
+  data.answer || 'Retrieval-only mode',
+  ...data.sources.map((source, i) => '[' + (i+1) + '] ' + source.title + '\n' + source.text)
+].join('\n\n'));
+</script>
+</html>
