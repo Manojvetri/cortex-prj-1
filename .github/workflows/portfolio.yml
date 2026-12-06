@@ -22,7 +22,7 @@ jobs:
           docker run -d --name inference -p 127.0.0.1:8000:8000 \
             -e INFERENCE_DEMO=1 -e INFERENCE_API_TOKEN=ci-test portfolio-inference:check
           trap 'docker logs inference; docker rm -f inference' EXIT
-          curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 http://127.0.0.1:8000/health
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
             -d '{"prompt":"test"}' http://127.0.0.1:8000/generate)" = "401"
           curl -fsS -H 'Authorization: Bearer ci-test' -H 'Content-Type: application/json' \
@@ -41,3 +41,39 @@ jobs:
       - name: Compile debug APK
         working-directory: projects/shilpa-kala
         run: gradle :app:assembleDebug
+  chatbot:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/document-grounded-chatbot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify indexing and retrieval
+        run: |
+          docker compose up -d --wait
+          trap 'cat /tmp/portfolio-chatbot.log 2>/dev/null || true; docker compose down -v' EXIT
+          pip install -r requirements.txt
+          python -m uvicorn app:app > /tmp/portfolio-chatbot.log 2>&1 &
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 http://127.0.0.1:8000/ > /dev/null
+          curl -fsS --max-time 120 -H 'Content-Type: application/json' \
+            -d '{"title":"Garden notes","text":"The demonstration garden uses a DHT22 temperature sensor."}' \
+            http://127.0.0.1:8000/documents
+          curl -fsS --max-time 60 -H 'Content-Type: application/json' \
+            -d '{"question":"Which temperature sensor is used?"}' \
+            http://127.0.0.1:8000/ask | grep -F DHT22
+  esp32:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Compile ESP32 firmware
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.2.0 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install 'DHT sensor library' 'Adafruit SSD1306'
+          mkdir -p /tmp/sketch
+          cp projects/esp32-agricultural-monitoring/sketch.ino /tmp/sketch/
+          arduino-cli compile --fqbn esp32:esp32:esp32 /tmp/sketch
