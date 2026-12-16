@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deskline · Employee support</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#163630;font:16px/1.55 system-ui}
+main{max-width:850px;margin:auto;padding:26px 5%}header,form,footer{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between}header{border-bottom:1px solid #d5dfda;padding-bottom:20px}
+b{font-size:23px;letter-spacing:-1px}b:before{content:'◩';color:#07846c;margin-right:8px}
+small,footer,label{font-size:13px;color:#46615a}h1{font:clamp(34px,6vw,52px)/1.1 Georgia;margin:34px 0 12px}
+button,input{font:inherit;border:1px solid #c4d4ce;border-radius:12px;padding:12px;background:white;color:inherit}
+button{cursor:pointer}button:hover{background:#d9f3e9;color:#134a40}button:disabled{opacity:.5}
+nav button{font-size:14px;padding:8px 12px;border-radius:30px;margin:0 4px 8px 0}
+section{margin:18px 0;min-height:150px;max-height:43vh;overflow:auto}
+article{background:white;border-radius:18px;padding:18px;margin:12px 0;max-width:92%;overflow-wrap:anywhere}
+.mine{background:#18483e;color:white;margin-left:auto;width:fit-content;padding:10px 16px}
+cite{display:block;color:#00765f;font:600 13px system-ui;margin-top:12px}
+form{background:white;border:1px solid #9fb8ae;padding:7px;border-radius:17px}
+input[type=text]{flex:1;min-width:0;border:0}#send{background:#096750;color:white}
+footer{margin-top:10px;flex-wrap:wrap}#status{color:#366558}p{font-size:13px;color:#53675f}
+</style>
+<main><header><b>Deskline</b><small>HR + IT &nbsp; / &nbsp; Demo · E102</small></header>
+<h1>How can we help?</h1>
+<nav><button>My leave balance</button><button>How do I connect to VPN?</button><button>Remote work policy</button><button>Open a VPN ticket</button></nav>
+<section id="chat" aria-live="polite"><article>Ask about a policy, check your assigned laptop or open a support ticket. All records here are fictional.</article></section>
+<form><input id="question" aria-label="Question" type="text" maxlength="500" required placeholder="Ask HR or IT…" autocomplete="off">
+<button type="button" id="mic">Speak</button><button id="send">Ask</button></form>
+<footer><span id="status" role="status">Ready</span><label><input type="checkbox" id="read"> Read typed replies aloud</label></footer>
+<p>Voice replies play automatically. Chrome may send audio to its speech service. Use demo data only. Voice requests can create mock tickets.</p></main>
+<script>
+const $=id=>document.getElementById(id), statusLine=$('status')
+let busy=false
+function bubble(text,mine=false,source){
+ const el=document.createElement('article')
+ el.textContent=text
+ if(mine)el.className='mine'
+ if(source){const c=document.createElement('cite');c.textContent=source;el.append(c)}
+ $('chat').append(el);$('chat').scrollTop=$('chat').scrollHeight
+}
+async function ask(q,voice=false){
+ if(busy||!q.trim())return
+ busy=true
+ $('question').value=''
+ bubble(/@|\d[\s().-]*\d[\s().-]*\d[\s().-]*\d/.test(q)?'Question hidden for privacy':q,true)
+ statusLine.textContent='Checking…'
+ try{
+  const res=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})})
+  if(!res.ok)throw Error()
+  const {answer,source}=await res.json()
+  bubble(answer,false,source);statusLine.textContent='Ready'
+  if(voice||$('read').checked){
+    if(window.speechSynthesis){
+      speechSynthesis.cancel()
+      const u=new SpeechSynthesisUtterance(answer);u.lang='en-IN'
+      u.onerror=()=>statusLine.textContent='Audio unavailable. See reply above.'
+      speechSynthesis.speak(u)
+    }else statusLine.textContent='Speech output unavailable'
+  }
+ }catch{statusLine.textContent='Could not get a reply. Check the server and question length.'}
+ finally{busy=false}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();ask($('question').value)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ask(b.textContent))
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
+if(!Recognition){$('mic').disabled=true;statusLine.textContent='For voice use Chrome on localhost'}
+else $('mic').onclick=()=>{
+ if(busy)return
+ window.speechSynthesis?.cancel()
+ const rec=new Recognition()
+ rec.lang='en-IN'
+ rec.onstart=()=>{$('mic').disabled=true;statusLine.textContent='Listening…'}
+ rec.onresult=e=>ask(e.results[0][0].transcript,true)
+ rec.onerror=e=>statusLine.textContent='Microphone: '+e.error
+ rec.onend=()=>{$('mic').disabled=false;if(statusLine.textContent==='Listening…')statusLine.textContent='Try speaking again'}
+ rec.start()
+}
+</script></html>

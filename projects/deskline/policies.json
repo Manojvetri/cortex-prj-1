@@ -1,0 +1,50 @@
+[
+  [
+    "HR-01",
+    "Annual leave",
+    "annual leave vacation holiday pto entitlement paid days time off",
+    "Full-time staff receive 18 paid leave days per year. Request leave in People Portal at least five working days ahead."
+  ],
+  [
+    "HR-02",
+    "Sick leave",
+    "sick illness medical certificate unwell",
+    "Notify your manager before your shift. A medical certificate is required after two consecutive sick days."
+  ],
+  [
+    "HR-03",
+    "Remote work",
+    "remote hybrid home wfh office",
+    "You may work from home two days per week with manager approval. Record your days in People Portal."
+  ],
+  [
+    "HR-04",
+    "Payroll",
+    "payroll payslip payday salary date",
+    "Payslips appear in People Portal under Pay on the last working day of the month."
+  ],
+  [
+    "IT-01",
+    "VPN access",
+    "vpn tunnel connect connection network",
+    "Open Secure Connect on your managed device, select Corporate and approve the MFA prompt. If it fails, open a VPN ticket."
+  ],
+  [
+    "IT-02",
+    "Password reset",
+    "password reset forgot locked login",
+    "Choose Forgot password on the company sign-in page. Verify your identity with the authenticator and set a new passphrase of at least 14 characters."
+  ],
+  [
+    "IT-03",
+    "MFA recovery",
+    "mfa authenticator lost phone factor verification",
+    "If your phone is lost, contact IT to revoke its registration. Complete identity verification before enrolling a replacement."
+  ],
+  [
+    "IT-04",
+    "Laptop replacement",
+    "laptop equipment hardware replacement damaged broken repair",
+    "Open a laptop ticket for damage or failure. IT will assess repair or replacement before issuing a loaner."
+  ]
+]

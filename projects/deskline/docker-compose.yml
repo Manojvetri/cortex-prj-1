@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: desk
+      POSTGRES_DB: deskline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deskline_local_demo}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U desk -d deskline"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - deskdata:/var/lib/postgresql/data
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:3030:3030"
+    environment:
+      DATABASE_URL: postgres://desk:${POSTGRES_PASSWORD:-deskline_local_demo}@postgres:5432/deskline
+    depends_on:
+      postgres:
+        condition: service_healthy
+volumes:
+  deskdata:
